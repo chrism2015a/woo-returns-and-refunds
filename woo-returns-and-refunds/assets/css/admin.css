@@ -1,0 +1,39 @@
+.wrr-refund-form .wrr-remaining {
+	margin-top: 0;
+}
+
+.wrr-refund-form .wrr-hidden {
+	display: none;
+}
+
+.wrr-refund-form .wrr-items {
+	margin: 4px 0 12px;
+	padding: 0;
+	list-style: none;
+}
+
+.wrr-refund-form .wrr-items li {
+	margin-bottom: 4px;
+}
+
+.wrr-refund-form .wrr-item-qty {
+	width: 60px;
+}
+
+.wrr-refund-form .wrr-item-name {
+	margin-left: 4px;
+}
+
+.wrr-refund-form .wrr-item-total {
+	float: right;
+	color: #646970;
+}
+
+.wrr-refund-form .wrr-inline {
+	margin: 0 0 12px;
+}
+
+.wrr-notice {
+	color: #646970;
+	font-style: italic;
+}
