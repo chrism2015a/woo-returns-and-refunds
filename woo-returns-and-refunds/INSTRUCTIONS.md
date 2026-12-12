@@ -1,0 +1,167 @@
+# Returns & Refunds for WooCommerce — Instructions
+
+A step-by-step guide to installing, configuring, and using the plugin.
+
+---
+
+## 1. Requirements
+
+| Requirement | Version |
+|---|---|
+| WordPress | 6.4 or newer |
+| WooCommerce | 7.0 or newer |
+| PHP | 7.4 or newer |
+| Gift Card & Store Credit for WooCommerce (optional) | 1.3.0 or newer |
+
+The **Gift Card & Store Credit** plugin (`woo-gift-card-credit`) is optional but
+required if you want to refund customers to **gift card / store credit**. Without
+it, only refunds to the original payment method are available.
+
+---
+
+## 2. Installation
+
+1. Download `woo-returns-and-refunds.zip` from the
+   [releases page](https://github.com/chrism2015a/woo-returns-and-refunds/releases).
+2. In wp-admin go to **Plugins → Add New → Upload Plugin**.
+3. Choose the ZIP file and click **Install Now**, then **Activate**.
+   - Alternatively upload the `woo-returns-and-refunds` folder to
+     `/wp-content/plugins/` and activate it from the **Plugins** screen.
+4. If you need gift card refunds, make sure **Gift Card & Store Credit for
+   WooCommerce** is also installed and active.
+
+> The plugin will not activate without WooCommerce. If you see an activation
+> error, install WooCommerce first.
+
+---
+
+## 3. Settings
+
+Go to **WooCommerce → Settings → Returns & Refunds**.
+
+| Setting | What it does |
+|---|---|
+| **Gift card / store credit** | Enables (or disables) refunding to the customer's store credit balance. Greyed out if the gift card plugin is not active. |
+| **Original payment method** | Enables (or disables) refunding back through the gateway used on the order. |
+| **Default destination** | Which option is pre-selected in the refund panel on the order screen. |
+| **Minimum store credit refund** | Smallest amount allowed to be refunded to store credit. Set `0` for no minimum. |
+| **Refund line note** | Optional text appended to the order note when a refund is processed. |
+| **Notify customer of credit refunds** | Sends the customer an email whenever money is refunded to store credit. |
+
+Click **Save changes** when done.
+
+---
+
+## 4. Processing a refund
+
+1. Open the order: **WooCommerce → Orders**, then click an order to open it.
+2. Find the **Returns & Refunds** panel (right-hand side on the classic order
+   screen). It shows the **remaining refundable amount**.
+3. Choose the **Refund to** option:
+   - **Gift card / store credit** — the amount is added to the customer's
+     balance. It appears in their store credit and in the gift card plugin's
+     ledger (type "refunded", linked to the order).
+   - **Original payment method** — the amount goes back through the payment
+     gateway used on the order (Stripe, PayPal, etc.).
+   - **Split between the two** — enter the total in *Amount* and the portion
+     for the gift card in the *"…of which to gift card"* field. The rest goes
+     back to the payment method.
+4. (Optional) Enter quantities next to specific line items to refund only
+   part of the order. The Amount field updates automatically to match.
+5. (Optional) Add a **Reason**.
+6. (Optional) Tick **Restock refunded items** to return quantities to stock.
+7. Click **Process refund**.
+
+### What happens after
+
+- A WooCommerce refund record is created (visible under the order's *Refunds*
+  tab) and an order note summarises the split between store credit and payment.
+- Store credit refunds update the customer's balance immediately.
+- If enabled, the customer receives a "refund to store credit" email showing
+  their new balance.
+
+### Notes and limits
+
+- You cannot refund more than the order total minus what was already refunded.
+- You cannot refund more units of an item than were purchased (minus any
+  already refunded).
+- The **Original payment method** option only appears when the order's gateway
+  supports refunds. Cash delivery / check orders can still be refunded to
+  store credit.
+- Split refunds only send the payment-method portion back through the gateway;
+  the credit portion never touches it.
+- Fully refunded, cancelled, pending or failed orders show no refund panel.
+
+---
+
+## 5. Customising the customer email
+
+The store credit refund email template lives at:
+
+```
+templates/emails/customer-credit-refund.php
+```
+
+To customise it without editing the plugin, copy it to your theme:
+
+```
+your-theme/woo-returns-and-refunds/emails/customer-credit-refund.php
+```
+
+WooCommerce template overrides apply automatically.
+
+---
+
+## 6. For developers
+
+### Filters
+
+| Filter | Purpose |
+|---|---|
+| `wrr_refund_allowed_gateways` | Return `false` to block original-payment refunds for a specific gateway. Args: `$allowed (bool)`, `$gateway`, `$order`. |
+| `wrr_giftcard_refund_args` | Modify the ledger args passed to `\GCC\Credit::add()` for credit refunds. Args: `$args (array)`, `$order`. |
+| `wrr_credit_refund_email_message` | Replace the customer email body. Args: `$message (string)`, `$order`, `$amount`. |
+
+### Actions
+
+| Action | Fires |
+|---|---|
+| `wrr_refund_processed` | After a refund completes. Args: `$result (array with refund_id, total, credit, gateway, restock)`, `$order`. |
+
+### Programmatic refunds
+
+Credit a customer directly (used internally by the plugin):
+
+```php
+\WRR\Refunder::credit_customer( $order, 25.00, 'Damaged item' );
+```
+
+### Settings storage
+
+Settings live in the `wrr_settings` WordPress option. Access them with:
+
+```php
+$settings = \WRR\Settings::all();      // all settings
+$min      = \WRR\Settings::get( 'min_giftcard_amount' );
+```
+
+---
+
+## 7. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "Gift card / store credit" option missing on the order screen | Activate the Gift Card & Store Credit plugin, and check the destination is enabled in WooCommerce → Settings → Returns & Refunds. |
+| "Original payment method" option missing | The order's gateway doesn't support refunds (e.g. cash on delivery), or the destination is disabled in settings. |
+| "Refund amount exceeds the remaining refundable amount" | The order was already partially refunded. Check the *Refunds* tab on the order. |
+| Customer email not arriving | Check the notification setting is on, and that the order has a billing email. Also check your site's deliverability / SMTP setup. |
+| Panel not showing at all | Make sure the order is paid (not pending/cancelled/failed/refunded) and not fully refunded. |
+
+---
+
+## 8. Uninstall
+
+Deactivate and delete the plugin from **Plugins**. Settings are stored in the
+`wrr_settings` option and are removed automatically on deletion only if you
+also remove them; store credit already issued to customers remains on their
+accounts (it is part of the gift card plugin's data).

@@ -46,6 +46,10 @@ hidden automatically.
 2. Activate through the *Plugins* screen.
 3. Configure under *WooCommerce → Settings → Returns & Refunds*.
 
+## Instructions
+
+Full step-by-step usage guide: see [INSTRUCTIONS.md](INSTRUCTIONS.md).
+
 ## License
 
 GPL-2.0-or-later
