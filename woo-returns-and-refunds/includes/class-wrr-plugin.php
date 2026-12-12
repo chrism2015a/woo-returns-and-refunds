@@ -38,7 +38,11 @@ class Plugin {
 	 * Register hooks.
 	 */
 	public function init() {
-		add_action( 'admin_init', array( Settings::class, 'register' ) );
+		// Register the settings hooks immediately (plugins_loaded), not on
+		// admin_init: WooCommerce latches the woocommerce_settings_tabs_array
+		// filter on admin_init priority 999, so a filter attached later on
+		// admin_init can be silently dropped and the tab never appears.
+		Settings::register();
 
 		// Admin::init() hooks add_meta_boxes_{screen}, which fires later in the
 		// request, so it can run immediately rather than on admin_init.

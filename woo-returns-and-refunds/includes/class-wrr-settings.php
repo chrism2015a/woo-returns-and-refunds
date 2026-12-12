@@ -58,18 +58,121 @@ class Settings {
 
 	/**
 	 * Register the settings tab and fields.
+	 *
+	 * The tab filter is attached when Plugin::init() runs (plugins_loaded),
+	 * NOT on admin_init: WooCommerce latches the woocommerce_settings_tabs_array
+	 * filter when it registers its own settings pages on admin_init priority
+	 * 999, and a filter attached later on admin_init can be silently dropped,
+	 * leaving the tab invisible on the Settings screen.
 	 */
 	public static function register() {
-		add_filter(
-			'woocommerce_settings_tabs_array',
-			function ( $tabs ) {
-				$tabs['wrr-refunds'] = __( 'Returns & Refunds', 'woo-returns-and-refunds' );
-				return $tabs;
-			}
-		);
+		add_filter( 'woocommerce_settings_tabs_array', array( __CLASS__, 'add_tab' ) );
 
 		add_action( 'woocommerce_settings_tabs_wrr-refunds', array( __CLASS__, 'render_settings' ) );
 		add_action( 'woocommerce_update_options_wrr-refunds', array( __CLASS__, 'maybe_save' ) );
+
+		// Fallback: standalone settings page under the WooCommerce menu, used
+		// only when the tab is not listed (e.g. filtered out by another plugin).
+		add_action( 'admin_menu', array( __CLASS__, 'register_admin_page' ), 20 );
+
+		// Quick link on the Plugins screen so the settings are always reachable.
+		add_filter(
+			'plugin_action_links_' . plugin_basename( WRR_PLUGIN_FILE ),
+			array( __CLASS__, 'plugin_action_links' )
+		);
+	}
+
+	/**
+	 * Add the settings tab.
+	 *
+	 * @param array $tabs Existing WooCommerce settings tabs.
+	 * @return array
+	 */
+	public static function add_tab( $tabs ) {
+		if ( is_array( $tabs ) ) {
+			$tabs['wrr-refunds'] = __( 'Returns & Refunds', 'woo-returns-and-refunds' );
+		}
+
+		return $tabs;
+	}
+
+	/**
+	 * Whether our tab is present in the WooCommerce settings tabs array.
+	 *
+	 * @return bool
+	 */
+	public static function tab_is_listed() {
+		$tabs = apply_filters( 'woocommerce_settings_tabs_array', array() );
+
+		return is_array( $tabs ) && isset( $tabs['wrr-refunds'] );
+	}
+
+	/**
+	 * Register the standalone fallback settings page (admin_menu, late).
+	 */
+	public static function register_admin_page() {
+		if ( self::tab_is_listed() ) {
+			return;
+		}
+
+		add_submenu_page(
+			'wc-admin',
+			__( 'Returns & Refunds', 'woo-returns-and-refunds' ),
+			__( 'Returns & Refunds', 'woo-returns-and-refunds' ),
+			'manage_woocommerce',
+			'wrr-refunds',
+			array( __CLASS__, 'render_admin_page' )
+		);
+	}
+
+	/**
+	 * Render the standalone settings page (fallback when the tab is missing).
+	 */
+	public static function render_admin_page() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage Returns & Refunds settings.', 'woo-returns-and-refunds' ) );
+		}
+
+		echo '<div class="wrap"><h1>' . esc_html__( 'Returns & Refunds', 'woo-returns-and-refunds' ) . '</h1>';
+
+		if ( isset( $_GET['updated'] ) ) { // phpcs:disable WordPress.Security.NonceVerification
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'woo-returns-and-refunds' ) . '</p></div>';
+		}
+
+		echo '<form method="post" action="">';
+
+		self::render_form();
+
+		submit_button( __( 'Save changes', 'woo-returns-and-refunds' ), 'primary' );
+		wp_nonce_field( 'woocommerce-settings' );
+
+		echo '</form></div>';
+	}
+
+	/**
+	 * Plugin action link: direct path to these settings.
+	 *
+	 * @param array $links Existing links.
+	 * @return array
+	 */
+	public static function plugin_action_links( $links ) {
+		$url  = self::settings_url();
+		$self = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html__( 'Returns & Refunds settings', 'woo-returns-and-refunds' ) );
+
+		return array_merge( array( $self ), (array) $links );
+	}
+
+	/**
+	 * URL of the settings screen (WooCommerce tab when available, standalone page otherwise).
+	 *
+	 * @return string
+	 */
+	public static function settings_url() {
+		if ( self::tab_is_listed() ) {
+			return admin_url( 'admin.php?page=wc-settings&tab=wrr-refunds' );
+		}
+
+		return admin_url( 'admin.php?page=wrr-refunds' );
 	}
 
 	/**
@@ -77,13 +180,20 @@ class Settings {
 	 */
 	public static function maybe_save() {
 		// phpcs:disable WordPress.Security.NonceVerification
-		if ( ! isset( $_REQUEST['tab'] ) || 'wrr-refunds' !== $_REQUEST['tab'] ) {
+		$is_tab   = isset( $_REQUEST['tab'] ) && 'wrr-refunds' === $_REQUEST['tab'];
+		$is_page  = isset( $_REQUEST['page'] ) && 'wrr-refunds' === $_REQUEST['page'];
+
+		if ( ! $is_tab && ! $is_page ) {
 			return;
 		}
 		// phpcs:enable
 
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
+		}
+
+		if ( $is_page ) {
+			check_admin_referer( 'woocommerce-settings' );
 		}
 
 		$settings = self::all();
@@ -100,12 +210,24 @@ class Settings {
 		}
 
 		update_option( self::OPTION, $settings );
+
+		if ( $is_page ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=wrr-refunds&updated=1' ) );
+			exit;
+		}
 	}
 
 	/**
-	 * Render the settings tab.
+	 * Render the settings tab contents (inside WooCommerce's settings form).
 	 */
 	public static function render_settings() {
+		self::render_form();
+	}
+
+	/**
+	 * Render the settings fields as a standalone form (fallback page).
+	 */
+	public static function render_form() {
 		$giftcard_on = wrr_gift_card_available();
 		$settings    = self::all();
 

@@ -39,6 +39,15 @@ it, only refunds to the original payment method are available.
 
 Go to **WooCommerce → Settings → Returns & Refunds**.
 
+Three ways to reach the same screen (all equivalent):
+
+1. **WooCommerce → Settings**, then click the **Returns & Refunds** tab
+   (alongside General, Products, Shipping, …).
+2. **Plugins → "Returns & Refunds for WooCommerce" → "Returns & Refunds
+   settings"** link.
+3. **WooCommerce → Returns & Refunds** in the wp-admin menu — this appears
+   only if the Settings tab is missing (it is a built-in fallback page).
+
 | Setting | What it does |
 |---|---|
 | **Gift card / store credit** | Enables (or disables) refunding to the customer's store credit balance. Greyed out if the gift card plugin is not active. |
@@ -102,12 +111,17 @@ in order:
 1. **Plugin active?** WooCommerce → Plugins — "Returns & Refunds for
    WooCommerce" must be active. If it shows "Deactivated due to plugin
    errors", check **Tools → Site Health** for the fatal error message.
-2. **Update to 1.0.2 or newer.** Version 1.0.1 only registered the panel on
+2. **Update to 1.0.3 or newer.** Version 1.0.1 only registered the panel on
    the classic order screen, so it was invisible when HPOS ("High-Performance
    order storage" under WooCommerce → Settings → Advanced) was enabled.
+   If the **Returns & Refunds** *tab* is missing from WooCommerce → Settings
+   (a problem 1.0.2 could not fully fix on some installs), update to 1.0.3 —
+   or use **Plugins → Returns & Refunds settings** / **WooCommerce → Returns
+   & Refunds** in the meantime.
 3. **Screen Options.** Click the **Screen Options** tab at the top right of
    the order screen and make sure **Returns & Refunds** is ticked.
-4. **Settings.** Under WooCommerce → Settings → Returns & Refunds, at least
+4. **Settings.** Under WooCommerce → Settings → Returns & Refunds (or
+   WooCommerce → Returns & Refunds), at least
    one destination must be enabled. The whole panel is hidden when *both*
    "Gift card / store credit" and "Original payment method" are disabled —
    and the gift card option is disabled automatically while the Gift Card &

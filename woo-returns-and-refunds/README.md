@@ -23,7 +23,9 @@ credit / gift card balance** (via the *Gift Card & Store Credit* plugin) or the
   - **Split** – part to gift card balance, part back to the payment method.
 - Per-line-item refund with destination choice.
 - Optional "restock items" checkbox.
-- Settings page under *WooCommerce → Settings → Returns & Refunds*:
+- Settings page under *WooCommerce → Settings → Returns & Refunds* (with a
+  standalone *WooCommerce → Returns & Refunds* fallback page and a Plugins
+  action link, so it is always reachable):
   - Enable/disable each refund destination.
   - Default refund destination.
   - Minimum gift-card refund amount.
@@ -45,7 +47,8 @@ hidden automatically.
 
 1. Upload the `woo-returns-and-refunds` folder to `/wp-content/plugins/`.
 2. Activate through the *Plugins* screen.
-3. Configure under *WooCommerce → Settings → Returns & Refunds*.
+3. Configure under *WooCommerce → Settings → Returns & Refunds* (or the
+   *Returns & Refunds settings* link on the Plugins screen).
 
 ## Instructions
 
