@@ -18,9 +18,114 @@ class Admin {
 	 * Hook in.
 	 */
 	public static function init() {
-		add_action( 'add_meta_boxes', array( __CLASS__, 'add_metabox' ), 20 );
+		// Per-screen hooks so the metabox is not attempted on unrelated screens.
+		foreach ( self::screen_ids() as $screen_id ) {
+			add_action( 'add_meta_boxes_' . $screen_id, array( __CLASS__, 'add_metabox' ), 20, 2 );
+		}
+
 		add_action( 'admin_post_wrr_process_refund', array( __CLASS__, 'handle_request' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'assets' ) );
+	}
+
+	/**
+	 * Order edit screen ids the metabox can appear on.
+	 *
+	 * Covers the classic shop_order post type screen, the
+	 * High-Performance Order Storage screens (woocommerce_page_wc-orders and
+	 * admin_page_wc-orders), and any registered order types and their
+	 * per-type HPOS screens.
+	 *
+	 * @return string[]
+	 */
+	public static function screen_ids() {
+		$screens = array( 'shop_order', 'woocommerce_page_wc-orders', 'admin_page_wc-orders' );
+
+		$prefixes    = array( 'woocommerce_page_wc-orders', 'admin_page_wc-orders' );
+		$order_types = self::order_types();
+
+		foreach ( array_unique( array_merge( $order_types, array( 'shop_order' ) ) ) as $type ) {
+			if ( ! $type ) {
+				continue;
+			}
+
+			$screens[] = $type;
+
+			foreach ( $prefixes as $prefix ) {
+				$screens[] = 'shop_order' === $type ? $prefix : $prefix . '--' . $type;
+			}
+		}
+
+		return array_values( array_unique( array_filter( $screens ) ) );
+	}
+
+	/**
+	 * All registered order type slugs.
+	 *
+	 * @return string[]
+	 */
+	protected static function order_types() {
+		global $wc_order_types;
+
+		if ( ! is_array( $wc_order_types ) ) {
+			return array();
+		}
+
+		return array_keys( $wc_order_types );
+	}
+
+	/**
+	 * Whether the current admin page is a shop order edit screen.
+	 *
+	 * @return bool
+	 */
+	protected static function is_order_screen() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		return $screen && in_array( $screen->id, self::screen_ids(), true );
+	}
+
+	/**
+	 * Whether the current user may view and use the refund panel.
+	 *
+	 * @return bool
+	 */
+	protected static function user_can_view_panel() {
+		return current_user_can( 'manage_woocommerce' ) || current_user_can( 'edit_shop_orders' );
+	}
+
+	/**
+	 * Edit screen URL for an order, HPOS-aware.
+	 *
+	 * @param \WC_Order $order Order.
+	 * @return string
+	 */
+	public static function order_edit_url( $order ) {
+		if ( self::hpos_enabled() && class_exists( '\Automattic\WooCommerce\Internal\Admin\Orders\PageController' ) ) {
+			$url = wc_get_container()->get( '\Automattic\WooCommerce\Internal\Admin\Orders\PageController' )->get_edit_url( $order->get_id() );
+
+			if ( $url ) {
+				return $url;
+			}
+		}
+
+		return admin_url( 'post.php?post=' . $order->get_id() . '&action=edit' );
+	}
+
+	/**
+	 * Whether High-Performance Order Storage is in use for orders.
+	 *
+	 * @return bool
+	 */
+	protected static function hpos_enabled() {
+		if ( ! class_exists( '\Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController' ) ) {
+			return false;
+		}
+
+		try {
+			return (bool) wc_get_container()->get( '\Automattic\WooCommerce\Internal\DataStores\Orders\CustomOrdersTableController' )->custom_orders_table_usage_is_enabled();
+		} catch ( \Throwable $e ) {
+			return false;
+		}
 	}
 
 	/**
@@ -29,7 +134,7 @@ class Admin {
 	 * @param string $hook Current admin page hook.
 	 */
 	public static function assets( $hook ) {
-		if ( ! in_array( $hook, array( 'post.php', 'edit.php' ), true ) || ! isset( $_GET['post_type'] ) || 'shop_order' !== $_GET['post_type'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! self::is_order_screen() ) {
 			return;
 		}
 
@@ -38,9 +143,20 @@ class Admin {
 	}
 
 	/**
-	 * Register the metabox.
+	 * Register the metabox for the current order screen.
+	 *
+	 * @param string                    $screen_id Screen id passed by the add_meta_boxes_{screen} hook.
+	 * @param \WP_Post|\WC_Order|null   $post      Post or order being edited, when provided.
 	 */
-	public static function add_metabox() {
+	public static function add_metabox( $screen_id = '', $post = null ) {
+		if ( ! in_array( $screen_id, self::screen_ids(), true ) ) {
+			return;
+		}
+
+		if ( ! self::user_can_view_panel() ) {
+			return;
+		}
+
 		if ( ! wrr_gift_card_available() && '1' !== (string) Settings::get( 'enable_payment' ) ) {
 			return;
 		}
@@ -49,7 +165,7 @@ class Admin {
 			'wrr-refund-panel',
 			__( 'Returns & Refunds', 'woo-returns-and-refunds' ),
 			array( __CLASS__, 'render_metabox' ),
-			'shop_order',
+			$screen_id,
 			'side',
 			'default'
 		);
@@ -76,10 +192,10 @@ class Admin {
 	/**
 	 * Render the metabox contents.
 	 *
-	 * @param \WP_Post|\WC_Order $post Order post.
+	 * @param \WP_Post|\WC_Order $data Post or order object.
 	 */
-	public static function render_metabox( $post ) {
-		$order = wc_get_order( $post->ID );
+	public static function render_metabox( $data ) {
+		$order = $data instanceof \WC_Order ? $data : wc_get_order( $data->ID ?? 0 );
 
 		if ( ! $order instanceof \WC_Order ) {
 			return;
@@ -252,7 +368,6 @@ class Admin {
 	public static function handle_request() {
 		$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
 		$order    = $order_id ? wc_get_order( $order_id ) : null;
-		$back     = $order ? wp_get_referer() : '';
 
 		if ( ! $order instanceof \WC_Order ) {
 			wp_die( esc_html__( 'Invalid order.', 'woo-returns-and-refunds' ) );
@@ -266,23 +381,14 @@ class Admin {
 
 		$result = Refunder::process( $order );
 
-		if ( is_wp_error( $result ) ) {
-			$redirect = add_query_arg(
-				array(
-					'post'       => $order->get_id(),
-					'wrr_error'  => rawurlencode( $result->get_error_message() ),
-				),
-				admin_url( 'post.php' )
-			);
-		} else {
-			$redirect = add_query_arg(
-				array(
-					'post'    => $order->get_id(),
-					'wrr_msg' => 'done',
-				),
-				admin_url( 'post.php' )
-			);
-		}
+		$back      = wp_get_referer();
+		$redirect  = $back ? $back : self::order_edit_url( $order );
+		$redirect  = add_query_arg(
+			is_wp_error( $result )
+				? array( 'wrr_error' => rawurlencode( $result->get_error_message() ) )
+				: array( 'wrr_msg' => 'done' ),
+			$redirect
+		);
 
 		wp_safe_redirect( $redirect );
 		exit;

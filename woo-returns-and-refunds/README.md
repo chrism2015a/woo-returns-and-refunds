@@ -13,7 +13,8 @@ credit / gift card balance** (via the *Gift Card & Store Credit* plugin) or the
 
 ## Features
 
-- Per-order refund panel on the WooCommerce order admin screen.
+- Per-order refund panel on the WooCommerce order admin screen — works with
+  both the classic order screen and High-Performance Order Storage (HPOS).
 - Refund destination options:
   - **Original payment method** – standard WooCommerce gateway refund.
   - **Gift card / store credit** – adds the refund amount to the customer's

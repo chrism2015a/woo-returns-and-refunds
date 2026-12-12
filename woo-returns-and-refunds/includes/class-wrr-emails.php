@@ -30,7 +30,7 @@ class Emails {
 		$subject = sprintf(
 			/* translators: %s blog name. */
 			__( 'Your refund to store credit at %s', 'woo-returns-and-refunds' ),
-			wp_special_chars( get_bloginfo( 'name', 'display' ) )
+			sanitize_text_field( wp_specialchars_decode( get_bloginfo( 'name', 'display' ) ) )
 		);
 
 		$message = self::get_message( $order, $amount );

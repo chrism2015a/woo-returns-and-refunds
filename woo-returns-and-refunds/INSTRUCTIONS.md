@@ -92,6 +92,36 @@ Click **Save changes** when done.
   the credit portion never touches it.
 - Fully refunded, cancelled, pending or failed orders show no refund panel.
 
+### I don't see the Returns & Refunds panel
+
+The panel appears on **both** order screen layouts: the classic post-based
+screen (`post.php?post=…`) and the High-Performance Order Storage (HPOS)
+screen (`admin.php?page=wc-orders`). If it is missing, check the following
+in order:
+
+1. **Plugin active?** WooCommerce → Plugins — "Returns & Refunds for
+   WooCommerce" must be active. If it shows "Deactivated due to plugin
+   errors", check **Tools → Site Health** for the fatal error message.
+2. **Update to 1.0.2 or newer.** Version 1.0.1 only registered the panel on
+   the classic order screen, so it was invisible when HPOS ("High-Performance
+   order storage" under WooCommerce → Settings → Advanced) was enabled.
+3. **Screen Options.** Click the **Screen Options** tab at the top right of
+   the order screen and make sure **Returns & Refunds** is ticked.
+4. **Settings.** Under WooCommerce → Settings → Returns & Refunds, at least
+   one destination must be enabled. The whole panel is hidden when *both*
+   "Gift card / store credit" and "Original payment method" are disabled —
+   and the gift card option is disabled automatically while the Gift Card &
+   Store Credit plugin is inactive.
+5. **Permissions.** You need the capability to edit orders
+   (`manage_woocommerce`).
+6. **Order status.** Panels are hidden for fully refunded, cancelled,
+   pending, failed and trashed orders — but the plugin then shows a short
+   notice instead of the form, so an empty panel area usually means the
+   points above rather than the status.
+
+If it still does not appear, deactivate and reactivate the plugin (this
+re-runs its hooks), then hard-refresh the order screen (Ctrl/Cmd+Shift+R).
+
 ---
 
 ## 5. Customising the customer email

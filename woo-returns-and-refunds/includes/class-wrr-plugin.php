@@ -39,6 +39,9 @@ class Plugin {
 	 */
 	public function init() {
 		add_action( 'admin_init', array( Settings::class, 'register' ) );
-		add_action( 'admin_init', array( Admin::class, 'init' ) );
+
+		// Admin::init() hooks add_meta_boxes_{screen}, which fires later in the
+		// request, so it can run immediately rather than on admin_init.
+		Admin::init();
 	}
 }
