@@ -56,8 +56,33 @@ Three ways to reach the same screen (all equivalent):
 | **Minimum store credit refund** | Smallest amount allowed to be refunded to store credit. Set `0` for no minimum. |
 | **Refund line note** | Optional text appended to the order note when a refund is processed. |
 | **Notify customer of credit refunds** | Sends the customer an email whenever money is refunded to store credit. |
+| **License** | The license key for this site (see section 3a below). |
 
 Click **Save changes** when done.
+
+---
+
+## 3a. Licensing
+
+The plugin checks its license against the Mottershead IT license store
+(`mottershead.it`). Refunds are only processed while the site holds a valid
+license.
+
+1. Obtain a license key for your site from Mottershead IT Services.
+2. Paste it into **License** on the settings screen and click **Save changes**.
+   Saving the key activates it for this site (one activation per site license).
+3. The key is re-checked automatically once a day. If the license store is
+   unreachable, the plugin keeps working for a 7-day grace window measured from
+   the last successful check.
+4. To remove the license from a site, tick **Deactivate this license on this
+   site** and save.
+
+Until a valid key is entered (or the grace window applies), the refund panel
+shows a "not licensed" warning and refund submissions are refused. The settings
+screen itself stays available so the key can always be replaced.
+
+See `LICENSING.md` for how the check works and how to reuse the pattern in
+other plugins.
 
 ---
 

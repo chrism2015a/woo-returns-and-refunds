@@ -3,10 +3,11 @@
  * Plugin Name:       Returns & Refunds for WooCommerce
  * Plugin URI:        https://github.com/chrism2015a/woo-returns-and-refunds
  * Description:       Refund orders to a gift card / store credit balance or back to the original payment method, individually or in split. Integrates with Gift Card & Store Credit.
- * Version:           1.0.3
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
- * Author:            chrism2015a
+ * Author:            Mottershead IT Services
+ * Author URI:        https://mottershead.it
  * Text Domain:       woo-returns-and-refunds
  * Domain Path:       /languages
  * License:           GPL-2.0-or-later
@@ -17,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'WRR_VERSION', '1.0.3' );
+define( 'WRR_VERSION', '1.1.0' );
 define( 'WRR_PLUGIN_FILE', __FILE__ );
 define( 'WRR_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WRR_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -86,6 +87,18 @@ register_activation_hook(
 				esc_html__( 'Plugin activation error', 'woo-returns-and-refunds' ),
 				array( 'back_link' => true )
 			);
+		}
+	}
+);
+
+/**
+ * Deactivation check: clear the license cron event.
+ */
+register_deactivation_hook(
+	__FILE__,
+	function () {
+		if ( class_exists( '\WRR\License' ) ) {
+			\WRR\License::unschedule_recheck();
 		}
 	}
 );

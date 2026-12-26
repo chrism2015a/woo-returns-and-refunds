@@ -195,6 +195,12 @@ class Admin {
 	 * @param \WP_Post|\WC_Order $data Post or order object.
 	 */
 	public static function render_metabox( $data ) {
+		if ( ! License::is_licensed() ) {
+			echo '<div class="notice inline notice-warning"><p>' .
+				esc_html__( 'This site is not licensed — refunds are disabled. Enter a valid license key under WooCommerce → Settings → Returns & Refunds.', 'woo-returns-and-refunds' ) .
+				'</p></div>';
+		}
+
 		$order = $data instanceof \WC_Order ? $data : wc_get_order( $data->ID ?? 0 );
 
 		if ( ! $order instanceof \WC_Order ) {
@@ -378,6 +384,16 @@ class Admin {
 		}
 
 		check_admin_referer( Refunder::NONCE_ACTION, Refunder::NONCE_NAME );
+
+		// License gate: placed after the nonce and capability checks so the
+		// license state cannot be used as an oracle (LICENSING.md §3d).
+		if ( ! License::refund_gate() ) {
+			wp_die(
+				esc_html__( 'This site is not licensed. Enter a valid license key under WooCommerce → Settings → Returns & Refunds.', 'woo-returns-and-refunds' ),
+				esc_html__( 'License required', 'woo-returns-and-refunds' ),
+				array( 'back_link' => true )
+			);
+		}
 
 		$result = Refunder::process( $order );
 

@@ -47,5 +47,12 @@ class Plugin {
 		// Admin::init() hooks add_meta_boxes_{screen}, which fires later in the
 		// request, so it can run immediately rather than on admin_init.
 		Admin::init();
+
+		// License: daily re-check cron, queued from both the admin and the front
+		// end ('wp' does not fire in admin, so an admin-only site would never
+		// schedule it otherwise).
+		add_action( 'admin_init', array( License::class, 'schedule_recheck' ) );
+		add_action( 'wp', array( License::class, 'schedule_recheck' ) );
+		add_action( License::CRON_HOOK, array( License::class, 'recheck' ) );
 	}
 }

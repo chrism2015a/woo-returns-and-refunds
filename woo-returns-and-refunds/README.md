@@ -9,6 +9,8 @@ credit / gift card balance** (via the *Gift Card & Store Credit* plugin) or the
 - WordPress 6.4+
 - WooCommerce 7.0+
 - PHP 7.4+
+- A license key from Mottershead IT Services (validated against
+  `mottershead.it`; see *Licensing* below).
 - Optional: [Gift Card & Store Credit for WooCommerce](https://github.com/chrism2015a/woo-gift-card-credit) 1.3.0+ for the "gift card / store credit" refund option.
 
 ## Features
@@ -31,6 +33,11 @@ credit / gift card balance** (via the *Gift Card & Store Credit* plugin) or the
   - Minimum gift-card refund amount.
   - Custom note appended to refund line items.
 - Email notification to the customer when a refund is issued as store credit.
+- License validation against the Mottershead IT license store
+  (`mottershead.it`), with 24h caching, daily cron re-check, a 7-day grace
+  window for store outages, and refund processing gated on a valid license.
+  The settings screen stays reachable when unlicensed so the key can always be
+  replaced. See `LICENSING.md`.
 - Filters for developers:
   - `wrr_refund_allowed_gateways` – gateways eligible for original-payment refunds.
   - `wrr_giftcard_refund_args` – extra args passed to the gift card credit ledger.

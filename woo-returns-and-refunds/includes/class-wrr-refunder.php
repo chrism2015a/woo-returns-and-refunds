@@ -90,6 +90,12 @@ class Refunder {
 			return new \WP_Error( 'wrr_forbidden', __( 'You are not allowed to refund this order.', 'woo-returns-and-refunds' ) );
 		}
 
+		// License gate: after the nonce and capability checks so the license
+		// state cannot be used as an oracle (LICENSING.md §3d).
+		if ( ! License::refund_gate() ) {
+			return new \WP_Error( 'wrr_not_licensed', __( 'This site is not licensed. Enter a valid license key under WooCommerce → Settings → Returns & Refunds.', 'woo-returns-and-refunds' ) );
+		}
+
 		$destination     = isset( $_POST['wrr_destination'] ) ? sanitize_key( wp_unslash( $_POST['wrr_destination'] ) ) : '';
 		$amount          = isset( $_POST['wrr_amount'] ) ? (float) wc_format_decimal( wp_unslash( $_POST['wrr_amount'] ) ) : 0.0;
 		$credit_amount   = isset( $_POST['wrr_credit_amount'] ) ? (float) wc_format_decimal( wp_unslash( $_POST['wrr_credit_amount'] ) ) : 0.0;

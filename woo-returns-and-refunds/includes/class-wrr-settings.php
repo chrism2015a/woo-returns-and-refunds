@@ -139,6 +139,17 @@ class Settings {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'woo-returns-and-refunds' ) . '</p></div>';
 		}
 
+		$license_notice = get_transient( 'wrr_license_notice' );
+
+		if ( $license_notice ) {
+			delete_transient( 'wrr_license_notice' );
+			printf(
+				'<div class="notice notice-%s is-dismissible"><p>%s</p></div>', // phpcs:ignore
+				'wrr-license-valid' === $license_notice['class'] ? 'success' : 'error',
+				esc_html( $license_notice['label'] )
+			);
+		}
+
 		echo '<form method="post" action="">';
 
 		self::render_form();
@@ -210,6 +221,42 @@ class Settings {
 		}
 
 		update_option( self::OPTION, $settings );
+
+		// License key handling (never echo the key back; the form posts it once).
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- the form nonce was verified above.
+		$license_key  = isset( $_POST['wrr_license_key'] ) ? sanitize_text_field( wp_unslash( $_POST['wrr_license_key'] ) ) : '';
+		$deactivate   = ! empty( $_POST['wrr_license_deactivate'] );
+		// phpcs:enable
+
+		if ( $deactivate ) {
+			License::deactivate();
+			License::unschedule_recheck();
+		} elseif ( '' !== $license_key ) {
+			$result = License::activate( $license_key );
+
+			if ( is_wp_error( $result ) ) {
+				$status = array(
+					'label' => $result->get_error_message(),
+					'class' => 'wrr-license-invalid',
+				);
+			} elseif ( 'valid' === $result['status'] ) {
+				$status = array(
+					'label' => __( 'License activated for this site.', 'woo-returns-and-refunds' ),
+					'class' => 'wrr-license-valid',
+				);
+			} else {
+				$status = array(
+					'label' => sprintf(
+						/* translators: %s: failure message from the license store. */
+						__( 'License not activated: %s', 'woo-returns-and-refunds' ),
+						$result['message'] ? $result['message'] : $result['status']
+					),
+					'class' => 'wrr-license-invalid',
+				);
+			}
+
+			set_transient( 'wrr_license_notice', $status, 60 );
+		}
 
 		if ( $is_page ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=wrr-refunds&updated=1' ) );
@@ -307,7 +354,41 @@ class Settings {
 			false
 		);
 
+		self::row_license();
+
 		echo '</table>';
+	}
+
+	/**
+	 * Render the license key section.
+	 *
+	 * The admin UI and the key form stay visible even when unlicensed: gating
+	 * them would make an expired key unrecoverable without database access.
+	 * The key itself is never echoed back — only the masked form.
+	 */
+	protected static function row_license() {
+		$status = License::status_display();
+		$masked = License::masked_key();
+
+		echo '<tr><th scope="row">' . esc_html__( 'License', 'woo-returns-and-refunds' ) . '</th><td>';
+		echo '<p class="' . esc_attr( $status['class'] ) . '"><strong>' . esc_html( $status['label'] ) . '</strong></p>';
+
+		if ( $masked ) {
+			echo '<p><code>' . esc_html( $masked ) . '</code></p>';
+		}
+
+		echo '<p>';
+		echo '<input type="text" class="regular-text" name="wrr_license_key" id="wrr_license_key" placeholder="WLM-XXXX-XXXX-XXXX-XXXX" autocomplete="off" />'; // phpcs:ignore
+		echo '</p>';
+		echo '<p class="description">';
+		echo esc_html__( 'Enter your license key from mottershead.it. Saving a key activates it for this site; leave blank to keep the current key.', 'woo-returns-and-refunds' );
+		echo '</p>';
+
+		if ( $masked ) {
+			echo '<p><label><input type="checkbox" name="wrr_license_deactivate" value="1" /> ' . esc_html__( 'Deactivate this license on this site', 'woo-returns-and-refunds' ) . '</label></p>';
+		}
+
+		echo '</td></tr>';
 	}
 
 	/**
