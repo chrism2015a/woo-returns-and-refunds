@@ -11,6 +11,7 @@ A step-by-step guide to installing, configuring, and using the plugin.
 | WordPress | 6.4 or newer |
 | WooCommerce | 7.0 or newer |
 | PHP | 7.4 or newer |
+| License key from Mottershead IT Services | — |
 | Gift Card & Store Credit for WooCommerce (optional) | 1.3.0 or newer |
 
 The **Gift Card & Store Credit** plugin (`woo-gift-card-credit`) is optional but
@@ -29,6 +30,8 @@ it, only refunds to the original payment method are available.
      `/wp-content/plugins/` and activate it from the **Plugins** screen.
 4. If you need gift card refunds, make sure **Gift Card & Store Credit for
    WooCommerce** is also installed and active.
+5. Enter your license key: **WooCommerce → Settings → Returns & Refunds →
+   License**, paste the key, click **Save changes** (see section 3a).
 
 > The plugin will not activate without WooCommerce. If you see an activation
 > error, install WooCommerce first.
@@ -225,6 +228,8 @@ $min      = \WRR\Settings::get( 'min_giftcard_amount' );
 | "Refund amount exceeds the remaining refundable amount" | The order was already partially refunded. Check the *Refunds* tab on the order. |
 | Customer email not arriving | Check the notification setting is on, and that the order has a billing email. Also check your site's deliverability / SMTP setup. |
 | Panel not showing at all | Make sure the order is paid (not pending/cancelled/failed/refunded) and not fully refunded. |
+| "This site is not licensed" when processing a refund | Enter a valid license key under WooCommerce → Settings → Returns & Refunds → License and save. If the store was just unreachable, wait for the 7-day grace window to apply or check `mottershead.it` is reachable from the site. |
+| "Activation limit reached" | The license's activation slots are used up. Deactivate it on an old site (License → Deactivate this license on this site) or contact Mottershead IT Services for more slots. |
 
 ---
 
