@@ -133,9 +133,12 @@ are covered in [LICENSING.md](LICENSING.md).
 
 ## Documentation
 
+- [ABOUT.md](ABOUT.md) — what the plugin is, who makes it, and a capability
+  summary.
 - [INSTRUCTIONS.md](INSTRUCTIONS.md) — step-by-step usage guide, troubleshooting
   ("I don't see the panel", licensing errors), email customisation and the
   full developer hook reference.
+- [CHANGELOG.md](CHANGELOG.md) — release history.
 - [LICENSING.md](LICENSING.md) — how the license check works and how to reuse
   the pattern in other plugins.
 
